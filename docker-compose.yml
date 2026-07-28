@@ -1,0 +1,25 @@
+services:
+  # Python container: JupyterLab + all the pipeline scripts (steps 1-4)
+  pipeline:
+    build: .
+    container_name: spending-pipeline
+    ports:
+      - "8888:8888"   # JupyterLab
+      - "8501:8501"   # reserved for a future Streamlit dashboard, if you add one
+    volumes:
+      - ./:/app
+    command: jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root --NotebookApp.token=''
+
+  # Go container: reads data/summary.json + data/transactions_categorized.csv
+  # (written by the pipeline container) and serves the dashboard website.
+  web:
+    build: ./webapp
+    container_name: spending-web
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/data:ro   # read-only mount -- the web server never writes data
+    environment:
+      - SUMMARY_PATH=/data/summary.json
+      - TRANSACTIONS_PATH=/data/transactions_categorized.csv
+      - PORT=8080

@@ -1,0 +1,127 @@
+{{define "dashboard.html"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Spending Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  body { font-family: -apple-system, Arial, sans-serif; background: #f4f5f7; margin: 0; padding: 0 0 40px 0; color: #1c1c1e; }
+  header { background: #1c1c1e; color: white; padding: 24px 32px; }
+  header h1 { margin: 0; font-size: 22px; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  .cards { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+  .card { background: white; border-radius: 10px; padding: 20px; flex: 1; min-width: 200px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .card .label { font-size: 13px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; }
+  .card .value { font-size: 26px; font-weight: 600; margin-top: 6px; }
+  .value.negative { color: #dc2626; }
+  .value.positive { color: #16a34a; }
+  .charts { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+  .chart-box { background: white; border-radius: 10px; padding: 20px; flex: 1; min-width: 320px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid #eee; font-size: 14px; }
+  th { background: #fafafa; color: #6b7280; text-transform: uppercase; font-size: 12px; }
+  section { margin-bottom: 28px; }
+  section h2 { font-size: 16px; margin-bottom: 10px; color: #374151; }
+  .amt-neg { color: #dc2626; }
+  .amt-pos { color: #16a34a; }
+  footer { text-align: center; color: #9ca3af; font-size: 12px; margin-top: 20px; }
+</style>
+</head>
+<body>
+<header><h1>💸 Personal Spending Dashboard</h1></header>
+<div class="container">
+
+  <div class="cards">
+    <div class="card">
+      <div class="label">Total Spent</div>
+      <div class="value negative">${{printf "%.2f" .TotalSpent}}</div>
+    </div>
+    <div class="card">
+      <div class="label">Total Income</div>
+      <div class="value positive">${{printf "%.2f" .TotalIncome}}</div>
+    </div>
+    <div class="card">
+      <div class="label">Net Savings</div>
+      <div class="value {{if lt .NetSavings 0.0}}negative{{else}}positive{{end}}">${{printf "%.2f" .NetSavings}}</div>
+    </div>
+    <div class="card">
+      <div class="label">Avg Monthly Spend</div>
+      <div class="value">${{printf "%.2f" .AvgMonthlySpend}}</div>
+    </div>
+  </div>
+
+  <div class="charts">
+    <div class="chart-box">
+      <h2 style="margin-top:0">Spending by Category</h2>
+      <canvas id="categoryChart" height="220"></canvas>
+    </div>
+    <div class="chart-box">
+      <h2 style="margin-top:0">Spending Over Time</h2>
+      <canvas id="monthChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <section>
+    <h2>Top Merchants</h2>
+    <table>
+      <tr><th>Merchant</th><th>Total Spent</th></tr>
+      {{range .TopMerchants}}
+      <tr><td>{{.Key}}</td><td class="amt-neg">${{printf "%.2f" .Value}}</td></tr>
+      {{end}}
+    </table>
+  </section>
+
+  <section>
+    <h2>Recent Transactions</h2>
+    <table>
+      <tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th></tr>
+      {{range .RecentTx}}
+      <tr>
+        <td>{{.Date}}</td>
+        <td>{{.Description}}</td>
+        <td>{{.Category}}</td>
+        <td class="{{if lt .Amount 0.0}}amt-neg{{else}}amt-pos{{end}}">${{printf "%.2f" .Amount}}</td>
+      </tr>
+      {{end}}
+    </table>
+  </section>
+
+  <footer>Served by the Go dashboard · data refreshed from summary.json &amp; transactions_categorized.csv</footer>
+</div>
+
+<script>
+  const categoryData = {{.CategoryJSON}};
+  const monthData = {{.MonthJSON}};
+
+  new Chart(document.getElementById('categoryChart'), {
+    type: 'doughnut',
+    data: {
+      labels: categoryData.map(d => d.Key),
+      datasets: [{
+        data: categoryData.map(d => d.Value),
+        backgroundColor: ['#ef4444','#f97316','#eab308','#22c55e','#06b6d4','#3b82f6','#8b5cf6','#ec4899','#6b7280','#14b8a6']
+      }]
+    },
+    options: { plugins: { legend: { position: 'right' } } }
+  });
+
+  new Chart(document.getElementById('monthChart'), {
+    type: 'line',
+    data: {
+      labels: monthData.map(d => d.Key),
+      datasets: [{
+        label: 'Monthly Spend ($)',
+        data: monthData.map(d => d.Value),
+        borderColor: '#3b82f6',
+        backgroundColor: 'rgba(59,130,246,0.15)',
+        fill: true,
+        tension: 0.25
+      }]
+    },
+    options: { scales: { y: { beginAtZero: true } } }
+  });
+</script>
+</body>
+</html>
+{{end}}
